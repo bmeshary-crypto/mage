@@ -1304,7 +1304,7 @@ function ytBigReady(){if(ytBigP)return ytBigP;ytBigP=new Promise(ok=>{ytApi().th
   YTBIG=new YT.Player('ytFrame',{host:'https://www.youtube-nocookie.com',width:'100%',height:'100%',
     playerVars:{autoplay:1,playsinline:1,controls:1,rel:0,modestbranding:1},
     events:{onReady:()=>ok(),
-      onStateChange:e=>{if(e.data===0)ytAdvance()},
+      onStateChange:e=>{if(e.data===0){let real=false;try{const d=YTBIG.getDuration(),c=YTBIG.getCurrentTime();real=isFinite(d)&&d>0&&c>=d-3}catch(_){}if(real)ytAdvance()}},
       onError:()=>{toast('المقطع لا يسمح بالتشغيل هنا — التالي');setTimeout(ytAdvance,700)}}})})});return ytBigP}
 function ytSetNow(id,t){$('ytNow').textContent=t||'';$('ytOpen').href=`https://m.youtube.com/watch?v=${id}`}
 function ytAdvance(){const nx=ytQueue.shift();if(!nx||!YTBIG)return;ytSetNow(nx.id,nx.t);try{YTBIG.loadVideoById(nx.id)}catch(e){}}
