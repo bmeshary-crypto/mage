@@ -1296,7 +1296,7 @@ function ytRender(r){
     <b>${esc(v.t)}</b><span>${esc(v.c||'')}</span></div>`).join('');
 }
 // big YouTube player via the official IFrame API (reliable: plays exactly the clicked video)
-let YTBIG=null,ytBigP=null,ytQueue=[],_ytApiP=null;
+let YTBIG=null,ytBigP=null,ytQueue=[],_ytApiP=null,ytEndT=null;
 function ytApi(){if(_ytApiP)return _ytApiP;_ytApiP=new Promise(ok=>{
   const chk=()=>{if(window.YT&&window.YT.Player)return ok();setTimeout(chk,150)};
   if(!(window.YT&&window.YT.Player)&&!document.querySelector('script[src*="iframe_api"]'))loadScript('https://www.youtube.com/iframe_api').catch(()=>{});chk()});return _ytApiP}
@@ -1304,11 +1304,13 @@ function ytBigReady(){if(ytBigP)return ytBigP;ytBigP=new Promise(ok=>{ytApi().th
   YTBIG=new YT.Player('ytFrame',{host:'https://www.youtube-nocookie.com',width:'100%',height:'100%',
     playerVars:{autoplay:1,playsinline:1,controls:1,rel:0,modestbranding:1},
     events:{onReady:()=>ok(),
-      onStateChange:e=>{if(e.data===0){let real=false;try{const d=YTBIG.getDuration(),c=YTBIG.getCurrentTime();real=isFinite(d)&&d>0&&c>=d-3}catch(_){}if(real)ytAdvance()}},
+      onStateChange:e=>{if(e.data===1||e.data===3){clearTimeout(ytEndT);ytEndT=null}
+        else if(e.data===0){clearTimeout(ytEndT);ytEndT=setTimeout(ytAdvance,2200)}},
       onError:()=>{toast('المقطع لا يسمح بالتشغيل هنا — التالي');setTimeout(ytAdvance,700)}}})})});return ytBigP}
 function ytSetNow(id,t){$('ytNow').textContent=t||'';$('ytOpen').href=`https://m.youtube.com/watch?v=${id}`}
 function ytAdvance(){const nx=ytQueue.shift();if(!nx||!YTBIG)return;ytSetNow(nx.id,nx.t);try{YTBIG.loadVideoById(nx.id)}catch(e){}}
 async function ytPlay(id,t){
+  clearTimeout(ytEndT);ytEndT=null;
   if(typeof mpClose==='function')mpClose();           // stop the mini-player so audio doesn't overlap
   const ix=ytCur.findIndex(v=>v.id===id);
   ytQueue=ix>=0?ytCur.slice(ix+1).concat(ytCur.slice(0,ix)).filter(v=>v&&v.id&&v.id!==id).slice(0,40):[];
@@ -1772,7 +1774,11 @@ MP.au.preload='none';
 function needYT(){if(MP.ytReady)return MP.ytReady;
   MP.ytReady=new Promise(ok=>{window.onYouTubeIframeAPIReady=()=>{
     MP.yt=new YT.Player('mpYt',{host:'https://www.youtube-nocookie.com',width:'100%',height:'100%',playerVars:{autoplay:1,playsinline:1,controls:0,rel:0,modestbranding:1,fs:0},
-      events:{onReady:()=>ok(),onStateChange:e=>{if(MP.kind!=='yt')return;if(e.data===1)mpState(true);else if(e.data===2)mpState(false);else if(e.data===0)mpNext()},
+      events:{onReady:()=>ok(),onStateChange:e=>{if(MP.kind!=='yt')return;
+        if(e.data===1){clearTimeout(MP.endT);MP.endT=null;mpState(true)}
+        else if(e.data===3){clearTimeout(MP.endT);MP.endT=null}
+        else if(e.data===2)mpState(false);
+        else if(e.data===0){clearTimeout(MP.endT);MP.endT=setTimeout(()=>{if(MP.kind==='yt')mpNext()},2200)}},
         onError:()=>{if(MP.kind==='yt'){toast('هذا المقطع لا يسمح بالتشغيل هنا — التالي');setTimeout(mpNext,600)}}}})};
     loadScript('https://www.youtube.com/iframe_api').catch(()=>{MP.ytReady=null;toast('تعذّر تحميل مشغّل يوتيوب')})});
   return MP.ytReady}
@@ -1783,6 +1789,7 @@ function mpShow(it){$('mp').classList.add('on');document.body.classList.add('mpO
 async function mpPlayAt(kind,list,i){
   if(typeof ytStop==='function'&&$('ytPlayer').classList.contains('on'))ytStop();
   if(typeof scStop==='function')scStop();
+  clearTimeout(MP.endT);MP.endT=null;
   MP.kind=kind;MP.list=list;MP.i=i;const it=list[i];if(!it)return;mpShow(it);
   if(kind==='yt'){MP.au.pause();await needYT();MP.yt.loadVideoById(it.id)}
   else{if(MP.yt&&MP.yt.pauseVideo)try{MP.yt.pauseVideo()}catch(e){}
