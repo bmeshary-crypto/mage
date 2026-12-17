@@ -996,6 +996,7 @@ document.querySelectorAll('style').forEach(function(st){st.textContent=st.textCo
           <div class="f st" style="--i:8"><label>&nbsp;</label><div class="tog" id="tVkb"><span>لوحة المفاتيح الداخلية (بدل لوحة الهاتف)</span><span class="k"></span></div></div>
           <div class="f st" style="--i:9"><label>&nbsp;</label><div class="tog" id="tCalm"><span>إيقاف الحركات (أداء أسرع)</span><span class="k"></span></div></div>
           <div class="f st" style="--i:9"><label>&nbsp;</label><div class="tog" id="tVid"><span>تشغيل الفيديو أثناء الحركة (للركاب الخلفيين)</span><span class="k"></span></div></div>
+          <div class="f st" style="--i:9"><label>&nbsp;</label><div class="tog" id="tYtAuto"><span>تشغيل الفيديو التالي تلقائيًا على يوتيوب</span><span class="k"></span></div></div>
           <div class="f st" style="--i:8"><label>&nbsp;</label><div style="display:flex;gap:16px"><button class="btnA press" id="saveB" style="flex:1">حفظ</button><button class="btnG press" id="fsB">ملء الشاشة</button></div></div>
         </div>
       </div>
@@ -1010,7 +1011,7 @@ document.querySelectorAll('style').forEach(function(st){st.textContent=st.textCo
 /* ================= storage ================= */
 const S={get(k,d){try{const v=localStorage.getItem('mageS_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
          set(k,v){try{localStorage.setItem('mageS_'+k,JSON.stringify(v))}catch(e){}}};
-const cfg=Object.assign({name:'',city:'جدة|21.4858|39.1925',home:'',work:'جدة التاريخية',pal:0,layout:'sport',yt:'',nav:'google',demo:false,calm:false,vidMove:true,ytSize:'med',
+const cfg=Object.assign({name:'',city:'جدة|21.4858|39.1925',home:'',work:'جدة التاريخية',pal:0,layout:'sport',yt:'',nav:'google',demo:false,calm:false,vidMove:true,ytSize:'med',ytAuto:false,
   contacts:[{n:'البيت',p:''},{n:'العمل',p:''},{n:'',p:''},{n:'',p:''}]},S.get('cfg',{}));cfg.demo=false;
 const $=id=>document.getElementById(id);
 
@@ -1305,7 +1306,7 @@ function ytBigReady(){if(ytBigP)return ytBigP;ytBigP=new Promise(ok=>{ytApi().th
     playerVars:{autoplay:1,playsinline:1,controls:1,rel:0,modestbranding:1},
     events:{onReady:()=>ok(),
       onStateChange:e=>{if(e.data===1||e.data===3){clearTimeout(ytEndT);ytEndT=null}
-        else if(e.data===0){clearTimeout(ytEndT);ytEndT=setTimeout(ytAdvance,2200)}},
+        else if(e.data===0&&cfg.ytAuto){clearTimeout(ytEndT);ytEndT=setTimeout(ytAdvance,5000)}},
       onError:()=>{toast('المقطع لا يسمح بالتشغيل هنا — التالي');setTimeout(ytAdvance,700)}}})})});return ytBigP}
 function ytSetNow(id,t){$('ytNow').textContent=t||'';$('ytOpen').href=`https://m.youtube.com/watch?v=${id}`}
 function ytAdvance(){const nx=ytQueue.shift();if(!nx||!YTBIG)return;ytSetNow(nx.id,nx.t);try{YTBIG.loadVideoById(nx.id)}catch(e){}}
@@ -1778,7 +1779,7 @@ function needYT(){if(MP.ytReady)return MP.ytReady;
         if(e.data===1){clearTimeout(MP.endT);MP.endT=null;mpState(true)}
         else if(e.data===3){clearTimeout(MP.endT);MP.endT=null}
         else if(e.data===2)mpState(false);
-        else if(e.data===0){clearTimeout(MP.endT);MP.endT=setTimeout(()=>{if(MP.kind==='yt')mpNext()},2200)}},
+        else if(e.data===0&&cfg.ytAuto){clearTimeout(MP.endT);MP.endT=setTimeout(()=>{if(MP.kind==='yt')mpNext()},5000)}},
         onError:()=>{if(MP.kind==='yt'){toast('هذا المقطع لا يسمح بالتشغيل هنا — التالي');setTimeout(mpNext,600)}}}})};
     loadScript('https://www.youtube.com/iframe_api').catch(()=>{MP.ytReady=null;toast('تعذّر تحميل مشغّل يوتيوب')})});
   return MP.ytReady}
@@ -2037,7 +2038,7 @@ function applyAcc(){const r=document.documentElement.style;const P=PALS[cfg.pal]
 function fillForm(){
   $('iName').value=cfg.name;$('iCity').value=cfg.city;$('iHome').value=cfg.home;$('iWork').value=cfg.work;
   $('iYt').value=cfg.ytKey||'';$('iFav').value=favs().join('، ');$('hNote').textContent=cfg.homeLL?'✓ موقع محفوظ بالضبط على الخريطة':'';$('wNote').textContent=cfg.workLL?'✓ موقع محفوظ بالضبط على الخريطة':'';renderPickers();renderGpsBox();
-  $('tDemo').classList.toggle('on',!!cfg.demo);$('tCalm').classList.toggle('on',!!cfg.calm);$('tVid').classList.toggle('on',cfg.vidMove!==false);
+  $('tDemo').classList.toggle('on',!!cfg.demo);$('tCalm').classList.toggle('on',!!cfg.calm);$('tVid').classList.toggle('on',cfg.vidMove!==false);$('tYtAuto').classList.toggle('on',!!cfg.ytAuto);
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest('.th');if(t){cfg.layout=t.dataset.k;S.set('cfg',cfg);applyLayout(true);toast('الثيم: '+$('thName').textContent);return}
@@ -2051,6 +2052,9 @@ $('tCalm').onclick=()=>{cfg.calm=!cfg.calm;$('tCalm').classList.toggle('on',cfg.
 $('tVid').onclick=()=>{cfg.vidMove=cfg.vidMove===false;$('tVid').classList.toggle('on',cfg.vidMove);S.set('cfg',cfg);
   if(cfg.vidMove){$('ytLock').classList.remove('on');$('mp').classList.remove('moving');if(window.MageNative){webLock=false;MageNative.postMessage('lock:0')}}
   toast(cfg.vidMove?'الفيديو سيعمل أثناء الحركة':'الفيديو سيتوقف أثناء الحركة')};
+$('tYtAuto').onclick=()=>{cfg.ytAuto=!cfg.ytAuto;$('tYtAuto').classList.toggle('on',cfg.ytAuto);S.set('cfg',cfg);
+  if(!cfg.ytAuto){clearTimeout(ytEndT);ytEndT=null;clearTimeout(MP.endT);MP.endT=null}
+  toast(cfg.ytAuto?'سيتم تشغيل الفيديو التالي تلقائيًا':'لن يتغيّر الفيديو تلقائيًا')};
 $('saveB').onclick=()=>{
   {const f=$('iFav').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean);if(f.join()!==favs().join()){cfg.favArtists=f;MP.mix={};MP.music=null}}
   if($('iHome').value.trim()!==cfg.home)delete cfg.homeLL;if($('iWork').value.trim()!==cfg.work)delete cfg.workLL;
