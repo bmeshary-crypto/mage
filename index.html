@@ -1307,7 +1307,7 @@ function ytBigReady(){if(ytBigP)return ytBigP;ytBigP=new Promise(ok=>{ytApi().th
     events:{onReady:()=>ok(),
       onStateChange:e=>{if(e.data===1||e.data===3){clearTimeout(ytEndT);ytEndT=null}
         else if(e.data===0&&cfg.ytAuto){clearTimeout(ytEndT);ytEndT=setTimeout(ytAdvance,5000)}},
-      onError:()=>{toast('المقطع لا يسمح بالتشغيل هنا — التالي');setTimeout(ytAdvance,700)}}})})});return ytBigP}
+      onError:()=>{if(cfg.ytAuto){toast('المقطع لا يسمح بالتشغيل هنا — التالي');setTimeout(ytAdvance,700)}else{toast('هذا الفيديو لا يسمح بتشغيله داخل التطبيق — اضغط «فتح» لمشاهدته في يوتيوب')}}}})})});return ytBigP}
 function ytSetNow(id,t){$('ytNow').textContent=t||'';$('ytOpen').href=`https://m.youtube.com/watch?v=${id}`}
 function ytAdvance(){const nx=ytQueue.shift();if(!nx||!YTBIG)return;ytSetNow(nx.id,nx.t);try{YTBIG.loadVideoById(nx.id)}catch(e){}}
 async function ytPlay(id,t){
@@ -1780,7 +1780,7 @@ function needYT(){if(MP.ytReady)return MP.ytReady;
         else if(e.data===3){clearTimeout(MP.endT);MP.endT=null}
         else if(e.data===2)mpState(false);
         else if(e.data===0&&cfg.ytAuto){clearTimeout(MP.endT);MP.endT=setTimeout(()=>{if(MP.kind==='yt')mpNext()},5000)}},
-        onError:()=>{if(MP.kind==='yt'){toast('هذا المقطع لا يسمح بالتشغيل هنا — التالي');setTimeout(mpNext,600)}}}})};
+        onError:()=>{if(MP.kind!=='yt')return;if(cfg.ytAuto){toast('المقطع لا يسمح بالتشغيل هنا — التالي');setTimeout(mpNext,600)}else{toast('هذا المقطع لا يسمح بتشغيله داخل التطبيق')}}}})};
     loadScript('https://www.youtube.com/iframe_api').catch(()=>{MP.ytReady=null;toast('تعذّر تحميل مشغّل يوتيوب')})});
   return MP.ytReady}
 function mpState(p){MP.playing=p;$('mp').classList.toggle('play',p);$('mpPlay').innerHTML=svg(p?I.pause:I.play);document.body.classList.toggle('mpLive',p);
